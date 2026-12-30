@@ -1,0 +1,5 @@
+node_modules/
+.codex-attachments/
+*.xlsx
+.qa/
+*.zip

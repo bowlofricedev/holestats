@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="270" viewBox="0 0 900 270">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#6ac4ad"/><stop offset=".58" stop-color="#fff5bb"/></linearGradient>
+<linearGradient id="fade"><stop stop-color="#064735"/><stop offset=".27" stop-color="#064735" stop-opacity=".94"/><stop offset=".76" stop-color="#064735" stop-opacity="0"/></linearGradient>
+<linearGradient id="grass" x2=".4" y2="1"><stop stop-color="#c5e463"/><stop offset="1" stop-color="#369658"/></linearGradient>
+<path id="p" d="M0 0l-2 -18 -14 2 8 -13 -6 1 9 -15 -5 1 7 -14 -3 1 6 -21 7 21 -3 -1 7 15 -5 -2 9 16 -7 -3 9 16 -15 -4 -1 18Z"/>
+<g id="trees"><use href="#p"/><use href="#p" transform="translate(17) scale(.7)"/><use href="#p" transform="translate(31) scale(1.2)"/><use href="#p" transform="translate(52) scale(.87)"/><use href="#p" x="68"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h900v270H0z"/><circle cx="559" cy="76" r="44" fill="#fffac9"/>
+<path fill="#94c6a7" d="M160 124L450 58l37 19 24 -4 88 39 109 -52 28 8 82 -37 82 22V190H160Z"/>
+<path fill="#549d82" d="M160 111L300 50Q470 75 560 140Q623 92 681 102L805 73 900 50V180H160Z"/>
+<g fill="#347e67"><use href="#trees" transform="translate(609 152) scale(.54)"/><use href="#trees" transform="translate(744 144) scale(.63)"/><use href="#trees" transform="translate(495 154) scale(.5)"/></g>
+<path fill="#338460" d="M180 96Q320 48 570 149Q800 106 900 111V270H180Z"/>
+<g fill="#135948"><use href="#trees" transform="translate(383 143) scale(1.2)"/><use href="#trees" transform="translate(813 148) scale(1.45)"/></g>
+<path fill="#8fcb57" d="M0 129Q297 97 517 149T900 124V270H0Z"/>
+<path fill="url(#grass)" d="M900 133Q490 137 527 201T209 270H900Z"/>
+<path fill="#258356" d="M900 181Q865 211 709 226T449 270H900Z"/>
+<path fill="#fbe8ab" d="M805 199c-49 14 -33 28 24 11s57 -15 71 -16v-8q-61 0 -95 13"/>
+<path fill="#c6ec76" d="M590 170c21 -23 230 -30 259 -11s-6 28 -88 31 -211 21 -171 -20"/>
+<ellipse cx="693" cy="176" rx="12" ry="3" fill="#084333"/><path fill="#8bb756" d="M695 176l87 11 -16 1 -76 -11"/>
+<path stroke="white" stroke-width="4" d="M693 176V39"/><path fill="#ff6643" d="M695 40q22 -5 31 1t30 7q-20 23 -61 19"/>
+<path fill="#10553e" d="M900 223Q780 261 611 270H900Z"/><path fill="url(#fade)" d="M0 0h900v270H0Z"/></svg>
+
