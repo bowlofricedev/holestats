@@ -43,12 +43,12 @@ async function run(){
  await click(2);await p.locator('[data-a^="edit:"]').first().click();await p.locator('[data-a^="delete:"]').click();await p.waitForSelector('dialog',{state:'hidden'})
  await click(1);await click('course');await p.fill('[name=name]','Campo de prueba');await p.selectOption('#length','18');await confirm();await expect('Par 54')
  await click(3);await file('restore',{name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await confirm();await expect('71,50')
- if(fs.existsSync('private/HoleStats-ES.json')){
- const catalog=JSON.parse(fs.readFileSync('private/HoleStats-ES.json'))
+ {
+ const catalog=JSON.parse(fs.readFileSync('public/campos-es.json'))
  const arc=catalog.clubs.find(c=>c.slug==='arcosur-golf')
  assert(arc)
  await click(1)
- await file('explore','private/HoleStats-ES.json')
+ await expect('542 campos');await click('explore')
  await expect('Explorar campos')
  await p.fill('#query','zaragoZa')
  await p.selectOption('#region','Aragón')

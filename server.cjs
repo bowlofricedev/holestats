@@ -4,7 +4,7 @@ const server=http.createServer((req,res)=>{
  if(!/^[\w.-]+$/.test(name)||name.startsWith('.'))return res.writeHead(404).end()
  fs.readFile(path.join(__dirname,'public',name),(err,b)=>{
  if(err)return res.writeHead(404).end()
- res.setHeader('Content-Type',({js:'text/javascript',html:'text/html',css:'text/css',svg:'image/svg+xml',webmanifest:'application/manifest+json',png:'image/png',woff2:'font/woff2'})[name.split('.').pop()]||'text/plain')
+ res.setHeader('Content-Type',({json:'application/json',js:'text/javascript',html:'text/html',css:'text/css',svg:'image/svg+xml',webmanifest:'application/manifest+json',png:'image/png',woff2:'font/woff2'})[name.split('.').pop()]||'text/plain')
  res.end(b)
  })
 })

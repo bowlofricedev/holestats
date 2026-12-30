@@ -5,7 +5,7 @@ const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().tr
 const same=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>v===b[i])
 const repeated=a=>Array.isArray(a)&&a.length===18&&same(a.slice(0,9),a.slice(9))
 export function validateCatalog(data){
- const fail=()=>{throw Error('Selecciona un catálogo HoleStats-ES válido. Se conserva el catálogo anterior.')}
+ const fail=()=>{throw Error('El catálogo de campos no es válido.')}
  if(data?.format!=='HoleStats-ES-1'||!Array.isArray(data.clubs)||!data.clubs.length)fail()
  const seen=new Set()
  for(const c of data.clubs){
@@ -52,21 +52,20 @@ export function integrate(c,r,t,courses,fold){
  }
  return out
 }
-export function explorer({data,clubs,modal,esc,opts,add,importFile}){
+export function explorer({data,clubs,modal,esc,opts,add}){
  const choices=(a)=>a.map((s,i)=>'<option value="'+i+'">'+esc(s)+'</option>').join('')
  const $=s=>document.querySelector('dialog '+s)
  let search='',area='',length='',pp=false
  function browse(){
   const areas=[...new Set(clubs.map(c=>c.region).filter(Boolean))].sort()
-  modal('Explorar campos',`<p>España · ${clubs.length} fichas privadas en este dispositivo</p>
+  modal('Explorar campos',`<p>España · ${clubs.length} campos · Fuente: Hole19</p>
   <input id="query" type="search" aria-label="Nombre o localidad" placeholder="Nombre o localidad" value="${esc(search)}">
   <div class="group"><label>Comunidad<select id="region">${opts(['Todas',...areas],area)}</select></label>
   <label>Hoyos<select id="holes">${opts(['Todos','9','18'],length)}</select></label></div>
   <label class="check"><input id="pitch" type="checkbox" ${pp?'checked':''}> Pitch &amp; Putt</label>
-  <p id="count" aria-live="polite"></p><div id="results"></div>
-  <button type="button" class="wide" id="replace">Actualizar catálogo JSON</button>`)
+  <p id="count" aria-live="polite"></p><div id="results"></div>`)
   $('form').onsubmit=e=>e.preventDefault()
-  $('#replace').onclick=importFile
+
   function list(){
    $("#results").scrollTop=0
    search=$('#query').value

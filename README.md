@@ -1,8 +1,8 @@
-# HoleStats 0.2
+# HoleStats 0.2.1
 
-## Catálogo privado de España
+## Catálogo de España
 
-En Campos → Explorar campos elige Importar catálogo y abre el archivo local private/HoleStats-ES.json. Para actualizarlo abre Buscar campos y pulsa Actualizar catálogo JSON. El fichero se procesa en el dispositivo y se almacena en IndexedDB bajo una clave distinta del histórico. La copia de seguridad incluye las barras añadidas a Mis campos y sus correcciones. Para recuperar el buscador en otro dispositivo carga también el catálogo privado.
+La aplicación incluye 542 fichas de Hole19 en public/campos-es.json. El buscador de Campos se carga automáticamente y queda disponible sin conexión tras la primera carga completa. Algunas barras están pendientes de revisión. Mis campos, las correcciones y las partidas se conservan en el dispositivo y se incluyen en la copia de seguridad local. Para publicar una actualización, verifica la autorización y el contenido del catálogo, sustituye el JSON público e incrementa la versión de caché.
 
 Busca por nombre o localidad, filtra por comunidad, longitud o Pitch & Putt y revisa la tarjeta. Añade cada barra que quieras usar. Las barras del mismo recorrido y par se agrupan. Si el mismo campo de nueve hoyos aparece dos veces, verifica la opción de dos vueltas. El sistema solo ofrece esa opción si coinciden pares y distancias. En Arcosur se vinculan las fichas de 9 y 18 de la misma salida cuando son compatibles y se mantiene el identificador original. Los metros existentes se conservan. Usa Editar para corregir distancias y Fichas de barras para los índices y valoraciones. Las partidas anteriores no cambian.
 

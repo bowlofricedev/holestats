@@ -83,29 +83,33 @@ function draw(){
  charts.push(new Chart($('#ring'),{type:'doughnut',data:{labels:['Birdie o mejor','Par','Bogey','Doble o peor'],datasets:[{data:distribution(info.holes),backgroundColor:colors,borderWidth:0,spacing:3}]},options:{...options,cutout:'76%'}}))
 }
 function explore(){
- explorer({data,clubs,modal,esc,opts,importFile:catalogFile,add:async item=>{
+ explorer({data,clubs,modal,esc,opts,add:async item=>{
  const exists=data.courses.some(c=>c.id===item.id)
  const next=exists?data.courses.map(c=>c.id===item.id?item:c):[...data.courses,item]
  await save({...data,courses:next},exists?'Campo actualizado':'Campo añadido')
  if(course.id===item.id)course=item
  }})
 }
-function catalogFile(){
- const file=document.createElement('input')
- file.type='file';file.accept='.json'
- file.onchange=async()=>{
- if(!file.files[0])return
- try{
- const catalog=validateCatalog(JSON.parse(await file.files[0].text()))
- if(!confirm('Cargar '+catalog.clubs.length+' fichas en el catálogo local. Se conservarán tus campos y partidas.'))return
- await transaction(catalog,'catalog')
- clubs=catalog.clubs;render();explore()
- }catch(e){alert('Error de catálogo. '+e.message)}
- }
- file.click()
+let loadingCatalog
+function loadCatalog(){
+ if(loadingCatalog)return loadingCatalog
+ loadingCatalog=(async()=>{
+  try{
+   const response=await fetch('./campos-es.json')
+   if(!response.ok)throw Error('Catálogo no disponible')
+   clubs=validateCatalog(await response.json()).clubs
+  }catch{
+   const previous=await transaction(null,'catalog').catch(()=>null)
+   if(previous?.clubs?.length)clubs=previous.clubs
+  }finally{
+   loadingCatalog=null
+   if(page===1)render()
+  }
+ })()
+ return loadingCatalog
 }
 function courses(){
- return '<div class="row"><h1>Mis campos</h1>'+btn('course','Añadir campo','plus')+'</div><section class="library"><h2>Explorar campos</h2><p>'+(clubs.length?'España · '+clubs.length+' fichas disponibles sin conexión':'Importa el archivo HoleStats-ES.json para buscar campos por nombre o localidad.')+'</p>'+btn('explore',clubs.length?'Buscar campos':'Importar catálogo',clubs.length?'search':'upload','primary')+'</section>'+data.courses.map(c=>`<section><div class="row"><h2>${esc(c.name)}</h2>${btn('course:'+c.id,'Editar','pencil')}</div><p>${c.par.length} hoyos · Par ${sum(c.par)} · ${esc(c.tees.join(' / '))}</p><div class="group">${btn('view:'+c.id,'Ver estadísticas','chart-no-axes-combined','primary')}${Object.keys(c.details||{}).length?btn('detail:'+c.id,'Fichas de barras','flag'):''}</div></section>`).join('')
+ return '<div class="row"><h1>Mis campos</h1>'+btn('course','Añadir campo','plus')+'</div><section class="library"><h2>Explorar campos</h2><p>'+(clubs.length?'España · '+clubs.length+' campos · Busca por nombre o localidad':loadingCatalog?'Cargando campos de España…':'No se pudo cargar el catálogo. Comprueba tu conexión.')+'</p>'+btn('explore',clubs.length?'Buscar campos':loadingCatalog?'Cargando…':'Reintentar',clubs.length?'search':'refresh-cw','primary')+'</section>'+data.courses.map(c=>`<section><div class="row"><h2>${esc(c.name)}</h2>${btn('course:'+c.id,'Editar','pencil')}</div><p>${c.par.length} hoyos · Par ${sum(c.par)} · ${esc(c.tees.join(' / '))}</p><div class="group">${btn('view:'+c.id,'Ver estadísticas','chart-no-axes-combined','primary')}${Object.keys(c.details||{}).length?btn('detail:'+c.id,'Fichas de barras','flag'):''}</div></section>`).join('')
 }
 function detailForm(c){
  const entries=c.tees.flatMap(t=>[9,18].filter(n=>c.details[t]?.[n]).map(n=>({t,n})))
@@ -133,7 +137,7 @@ function history(){
 function settings(){
  return `<h1>Ajustes</h1><section><h2>Apariencia</h2><p>Elige tu tema</p>${pick('Tema',['Automático','Claro','Oscuro'],{auto:'Automático',light:'Claro',dark:'Oscuro'}[data.theme])}</section>
  <section><h2>Copia de seguridad</h2><p>Tus datos se guardan en este navegador. Exporta una copia antes de cambiar de dispositivo o borrar datos.</p><div class="group">${btn('backup','Exportar JSON','download','primary')}${btn('restore','Restaurar copia','upload')}</div></section>
- <section><h2>HoleStats 0.2</h2><p>Instala la app desde el menú del navegador o usa Compartir y Añadir a pantalla de inicio en iPhone. Tras la primera carga podrás usarla sin conexión.</p><a href="licenses.txt">Licencias</a></section>`
+ <section><h2>HoleStats 0.2.1</h2><p>Instala la app desde el menú del navegador o usa Compartir y Añadir a pantalla de inicio en iPhone. Tras la primera carga podrás usarla sin conexión.</p><a href="licenses.txt">Licencias</a></section>`
 }
 function courseForm(c){
  const locked=c&&(c.id==='arc'||data.rounds.some(r=>r.course===c.id))
@@ -207,10 +211,14 @@ async function loadFile(excel){
  }
  input.click()
 }
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b)return
  const [a,k]=b.dataset.a.split(':'),c=data.courses.find(x=>x.id===k),r=data.rounds.find(x=>x.id===k)
- if(a==='explore')return clubs.length?explore():catalogFile()
+ if(a==='explore'){
+ if(!clubs.length)await loadCatalog()
+ if(clubs.length&&page===1)explore()
+ return
+ }
  if(a==='close')return dlg.close()
  if(a==='new'||a==='edit')return card(r)
  if(a==='course')return courseForm(c)
@@ -250,10 +258,10 @@ async function start(){
  req.onupgradeneeded=()=>req.result.createObjectStore('store')
  req.onsuccess=()=>ok(req.result);req.onerror=fail
  })
- clubs=(await transaction(null,'catalog'))?.clubs||[]
+
  data=validate(await transaction()||base());course=data.courses[0];tee=course.tees[0]
  if(data.rounds.length)focusRound(ordered(data.rounds).at(-1))
- render();media.onchange=()=>render()
+ loadCatalog();render();media.onchange=()=>render()
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Sin conexión no disponible'))
 }
 start().catch(e=>{console.error(e);main.textContent='No se pudo iniciar HoleStats. Comprueba el almacenamiento del navegador.'})
