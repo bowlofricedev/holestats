@@ -1,4 +1,6 @@
 import {base,id,sample,validate,readExcel,ordered,stats,distribution,sum,mean} from './model.js'
+import {explorer,validateCatalog} from './catalog.js'
+let clubs=[]
 const $=s=>document.querySelector(s),main=$('main'),dlg=$('dialog')
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const num=(n,d=2)=>n.toFixed(d).replace('.',',')
@@ -18,10 +20,10 @@ function modal(title,html,action){
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=0;paint()
 }
-function transaction(write){
+function transaction(write,key="data"){
  return new Promise((ok,fail)=>{
  const tx=db.transaction('store',write?'readwrite':'readonly'),store=tx.objectStore('store')
- const req=write?store.put(write,'data'):store.get('data')
+ const req=write?store.put(write,key):store.get(key)
  tx.oncomplete=()=>ok(req.result)
  tx.onabort=()=>fail(Error('No se pudo acceder al almacenamiento local.'))
  })
@@ -80,8 +82,50 @@ function draw(){
  charts.push(new Chart(ctx,{type:'line',data:{labels:rows.map((r,i)=>r.date?r.date.slice(5).split('-').reverse().join('/'):demo?i+1:r.label),datasets:[{data:info.totals,fill:true,backgroundColor:g,borderColor:'#18ac79',pointBackgroundColor:'#18ac79',pointBorderColor:'#fff',pointBorderWidth:2,pointRadius:4,tension:.32}]},options:{...options,interaction:{intersect:false,mode:'index'},scales:{x:{ticks:{color,maxTicksLimit:10},grid:{display:false}},y:{border:{display:false},ticks:{color,precision:0,maxTicksLimit:6},grid:{color:'#95aa9e33'}}}}}))
  charts.push(new Chart($('#ring'),{type:'doughnut',data:{labels:['Birdie o mejor','Par','Bogey','Doble o peor'],datasets:[{data:distribution(info.holes),backgroundColor:colors,borderWidth:0,spacing:3}]},options:{...options,cutout:'76%'}}))
 }
+function explore(){
+ explorer({data,clubs,modal,esc,opts,importFile:catalogFile,add:async item=>{
+ const exists=data.courses.some(c=>c.id===item.id)
+ const next=exists?data.courses.map(c=>c.id===item.id?item:c):[...data.courses,item]
+ await save({...data,courses:next},exists?'Campo actualizado':'Campo añadido')
+ if(course.id===item.id)course=item
+ }})
+}
+function catalogFile(){
+ const file=document.createElement('input')
+ file.type='file';file.accept='.json'
+ file.onchange=async()=>{
+ if(!file.files[0])return
+ try{
+ const catalog=validateCatalog(JSON.parse(await file.files[0].text()))
+ if(!confirm('Cargar '+catalog.clubs.length+' fichas en el catálogo local. Se conservarán tus campos y partidas.'))return
+ await transaction(catalog,'catalog')
+ clubs=catalog.clubs;render();explore()
+ }catch(e){alert('Error de catálogo. '+e.message)}
+ }
+ file.click()
+}
 function courses(){
- return '<div class="row"><h1>Mis campos</h1>'+btn('course','Añadir campo','plus')+'</div>'+data.courses.map(c=>`<section><div class="row"><h2>${esc(c.name)}</h2>${btn('course:'+c.id,'Editar','pencil')}</div><p>${c.par.length} hoyos · Par ${sum(c.par)} · ${esc(c.tees.join(' / '))}</p>${btn('view:'+c.id,'Ver estadísticas','chart-no-axes-combined','primary')}</section>`).join('')
+ return '<div class="row"><h1>Mis campos</h1>'+btn('course','Añadir campo','plus')+'</div><section class="library"><h2>Explorar campos</h2><p>'+(clubs.length?'España · '+clubs.length+' fichas disponibles sin conexión':'Importa el archivo HoleStats-ES.json para buscar campos por nombre o localidad.')+'</p>'+btn('explore',clubs.length?'Buscar campos':'Importar catálogo',clubs.length?'search':'upload','primary')+'</section>'+data.courses.map(c=>`<section><div class="row"><h2>${esc(c.name)}</h2>${btn('course:'+c.id,'Editar','pencil')}</div><p>${c.par.length} hoyos · Par ${sum(c.par)} · ${esc(c.tees.join(' / '))}</p><div class="group">${btn('view:'+c.id,'Ver estadísticas','chart-no-axes-combined','primary')}${Object.keys(c.details||{}).length?btn('detail:'+c.id,'Fichas de barras','flag'):''}</div></section>`).join('')
+}
+function detailForm(c){
+ const entries=c.tees.flatMap(t=>[9,18].filter(n=>c.details[t]?.[n]).map(n=>({t,n})))
+ if(!entries.length)return
+ modal('Fichas de barras',`<label>Barra y recorrido<select id="details">${opts(entries.map(({t,n})=>t+' · '+n+' hoyos'))}</select></label><div id="hcp"></div>`,async f=>{
+ const {t,n}=entries[$('#details').selectedIndex]
+ const item=structuredClone(c)
+ const card=item.details[t][n]
+ card.si=Array.from({length:n},(_,i)=>+f.get('s'+i)||null)
+ card.slope=+f.get('slope')||null;card.rating=+f.get('rating')||null
+ await save({...data,courses:data.courses.map(x=>x===c?item:x)},'Ficha actualizada')
+ if(course===c)course=item
+ })
+ function fill(){
+ const {t,n}=entries[$('#details').selectedIndex],info=c.details[t],card=info[n]
+ const input=(key,v,max,step=1)=>'<input type="number" step="'+step+'" min="0" max="'+max+'" name="'+key+'" value="'+esc(v??'')+'">'
+ $('#hcp').innerHTML=`<p>${esc(info.city)} · ${esc(info.region)} · Hole19 · ${esc(info.date)}</p><div class="group"><label>Slope${input('slope',card.slope,200)}</label><label>Valor${input('rating',card.rating,150,.1)}</label></div>
+ <div class="table"><table><tr><th>Hoyo</th><th>Par</th><th>Metros</th><th>Hcp.</th></tr>${Array.from({length:n},(_,i)=>'<tr><td>'+(i+1)+'</td><td>'+c.par[i%c.par.length]+'</td><td>'+(c.meters[t]?.[i%c.par.length]??'—')+'</td><td>'+input('s'+i,card.si?.[i],36)+'</td></tr>').join('')}</table></div>`
+ }
+ $('#details').onchange=fill;fill()
 }
 function history(){
  return '<div class="row"><h1>Partidas</h1>'+btn('import','Importar Excel','upload')+'</div><section>'+(data.rounds.length?ordered(data.rounds).reverse().map(r=>`<div class="row entry"><div><strong>${esc(data.courses.find(c=>c.id===r.course).name)} · ${esc(r.tee)}</strong><small>${r.date?r.date.split('-').reverse().join('/'):'Excel · '+esc(r.label)} · ${r.scores.length} hoyos</small></div><b>${sum(r.scores)}</b>${btn('edit:'+r.id,'Editar','pencil')}</div>`).join(''):'Tus partidas aparecerán aquí. Puedes importar el Excel de Arcosur o crear una tarjeta nueva.')+'</section>'
@@ -89,7 +133,7 @@ function history(){
 function settings(){
  return `<h1>Ajustes</h1><section><h2>Apariencia</h2><p>Elige tu tema</p>${pick('Tema',['Automático','Claro','Oscuro'],{auto:'Automático',light:'Claro',dark:'Oscuro'}[data.theme])}</section>
  <section><h2>Copia de seguridad</h2><p>Tus datos se guardan en este navegador. Exporta una copia antes de cambiar de dispositivo o borrar datos.</p><div class="group">${btn('backup','Exportar JSON','download','primary')}${btn('restore','Restaurar copia','upload')}</div></section>
- <section><h2>HoleStats 0.1</h2><p>Instala la app desde el menú del navegador o usa Compartir y Añadir a pantalla de inicio en iPhone. Tras la primera carga podrás usarla sin conexión.</p><a href="licenses.txt">Licencias</a></section>`
+ <section><h2>HoleStats 0.2</h2><p>Instala la app desde el menú del navegador o usa Compartir y Añadir a pantalla de inicio en iPhone. Tras la primera carga podrás usarla sin conexión.</p><a href="licenses.txt">Licencias</a></section>`
 }
 function courseForm(c){
  const locked=c&&(c.id==='arc'||data.rounds.some(r=>r.course===c.id))
@@ -102,7 +146,8 @@ function courseForm(c){
  const tees=names(),par=Array.from({length:+$('#length').value},(_,i)=>+f.get('p'+i))
  if(locked&&c.tees.some(t=>!tees.includes(t)))throw Error('Mantén las barras originales.')
  const meters=Object.fromEntries(tees.map((t,j)=>[t,par.map((_,i)=>+f.get('m'+j+'_'+i)||null)]))
- const next={id:c?.id||id(),name,tees,par,meters}
+ const next={...c,id:c?.id||id(),name,tees,par,meters}
+ if(next.details)next.details=Object.fromEntries(Object.entries(next.details).filter(([t])=>tees.includes(t)))
  const list=c?data.courses.map(x=>x.id===c.id?next:x):[...data.courses,next]
  await save({...data,courses:list},'Campo guardado')
  if(course.id===next.id){course=next;tee=next.tees[0]}
@@ -134,12 +179,13 @@ function card(r){
  const a=initial?(r?.scores||[]):scores()
  $('#score').innerHTML=Array.from({length:+$('#size').value/9},(_,j)=>'<h3>'+(c.par.length===9?'Vuelta '+(j+1):j?'Hoyos 10–18':'Hoyos 1–9')+'</h3><div class="score">'+Array.from({length:9},(_,k)=>{
  let i=j*9+k,h=i%c.par.length,p=c.par[h]
- return `<label>H${h+1} · P${p}<input type="number" inputmode="numeric" min="1" max="99" required value="${a[i]??p}"></label>`
+ const bar=$('#tee').value,si=c.details?.[bar]?.[$('#size').value]?.si?.[i],m=c.meters[bar]?.[h]
+ return `<label>H${h+1} · P${p}${m||si?'<small>'+[m?m+' m':'',si?'Hcp '+esc(si):''].filter(Boolean).join(' · ')+'</small>':''}<input type="number" inputmode="numeric" min="1" max="99" required value="${a[i]??p}"></label>`
  }).join('')+'</div>').join('')
  $('#score').oninput=total;$('#score').onfocusin=e=>e.target.select();total()
  }
  $('#club').onchange=e=>{c=data.courses[e.target.selectedIndex];$('#tee').innerHTML=opts(c.tees);fields()}
- $('#size').onchange=()=>fields();fields(true)
+ $('#tee').onchange=$('#size').onchange=()=>fields();fields(true)
 }
 async function loadFile(excel){
  const input=document.createElement('input');input.type='file';input.accept=excel?'.xlsx':'.json'
@@ -164,16 +210,20 @@ async function loadFile(excel){
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return
  const [a,k]=b.dataset.a.split(':'),c=data.courses.find(x=>x.id===k),r=data.rounds.find(x=>x.id===k)
+ if(a==='explore')return clubs.length?explore():catalogFile()
  if(a==='close')return dlg.close()
  if(a==='new'||a==='edit')return card(r)
  if(a==='course')return courseForm(c)
+ if(a==='detail')return detailForm(c)
  if(a==='delete'){
  if(confirm('¿Eliminar esta partida?'))save({...data,rounds:data.rounds.filter(x=>x!==r)},'Partida eliminada').catch(e=>alert(e.message))
  return
  }
  if(a==='hole'){
  const h=info.holes[k],m=course.meters[tee]?.[k]
- return modal('Hoyo '+(h.i+1),`<p>${esc(course.name)} · ${esc(tee)} · Par ${h.par} ${m?' · '+m+' m':''}</p><h1>${num(h.avg)} golpes</h1><p>${h.shots.length} registros · Mejor ${Math.min(...h.shots)} · Peor ${Math.max(...h.shots)}</p>${breakdown([h])}<h3>Histórico de golpes</h3><div class="group">${h.shots.map(n=>'<b class="chip">'+n+'</b>').join('')}</div><p>Del más antiguo al más reciente.</p>`)
+ const si=course.details?.[tee]?.[size]?.si
+ const indices=Array.isArray(si)?si.filter((_,i)=>i%course.par.length===h.i).filter(Boolean).join(' / '):''
+ return modal('Hoyo '+(h.i+1),`<p>${esc(course.name)} · ${esc(tee)} · Par ${h.par} ${m?' · '+esc(m)+' m':''}${indices?' · Hcp '+esc(indices):''}</p><h1>${num(h.avg)} golpes</h1><p>${h.shots.length} registros · Mejor ${Math.min(...h.shots)} · Peor ${Math.max(...h.shots)}</p>${breakdown([h])}<h3>Histórico de golpes</h3><div class="group">${h.shots.map(n=>'<b class="chip">'+n+'</b>').join('')}</div><p>Del más antiguo al más reciente.</p>`)
  }
  if(a==='backup'){
  const link=document.createElement('a');link.download='HoleStats.json';link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);return
@@ -200,6 +250,7 @@ async function start(){
  req.onupgradeneeded=()=>req.result.createObjectStore('store')
  req.onsuccess=()=>ok(req.result);req.onerror=fail
  })
+ clubs=(await transaction(null,'catalog'))?.clubs||[]
  data=validate(await transaction()||base());course=data.courses[0];tee=course.tees[0]
  if(data.rounds.length)focusRound(ordered(data.rounds).at(-1))
  render();media.onchange=()=>render()

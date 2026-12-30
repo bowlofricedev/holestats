@@ -133,3 +133,14 @@ small,.notice,.notice button,.legend{font-size:11px}
 input,form select{font-size:16px}
 }
 @media(max-width:390px){.hero{background-position:center,right -90px center}.split{gap:3%}.ring{width:36%}.legend{font-size:10px}.brand img{width:27px}.primary{padding:10px}.big span{font-size:10px}.row small{max-width:105px}}
+.library{background:linear-gradient(115deg,var(--card),var(--soft))}
+.result{display:block;width:100%;margin-bottom:8px;text-align:left;overflow-wrap:anywhere}
+.result small{margin-top:5px}
+.check{display:flex;align-items:center;gap:8px;cursor:pointer}
+.check input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+#back{margin-top:12px}
+#results{max-height:38dvh;overflow:auto}
+button:disabled{opacity:.55;cursor:default}
+.score small{font-size:10px}
+dialog select{max-width:100%}
+form .group label{min-width:0}

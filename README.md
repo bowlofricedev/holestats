@@ -1,4 +1,18 @@
-# HoleStats 0.1
+# HoleStats 0.2
+
+## Catálogo privado de España
+
+En Campos → Explorar campos elige Importar catálogo y abre el archivo local private/HoleStats-ES.json. Para actualizarlo abre Buscar campos y pulsa Actualizar catálogo JSON. El fichero se procesa en el dispositivo y se almacena en IndexedDB bajo una clave distinta del histórico. La copia de seguridad incluye las barras añadidas a Mis campos y sus correcciones. Para recuperar el buscador en otro dispositivo carga también el catálogo privado.
+
+Busca por nombre o localidad, filtra por comunidad, longitud o Pitch & Putt y revisa la tarjeta. Añade cada barra que quieras usar. Las barras del mismo recorrido y par se agrupan. Si el mismo campo de nueve hoyos aparece dos veces, verifica la opción de dos vueltas. El sistema solo ofrece esa opción si coinciden pares y distancias. En Arcosur se vinculan las fichas de 9 y 18 de la misma salida cuando son compatibles y se mantiene el identificador original. Los metros existentes se conservan. Usa Editar para corregir distancias y Fichas de barras para los índices y valoraciones. Las partidas anteriores no cambian.
+
+## Extracción privada autorizada
+
+Con Node, npm ci y Microsoft Edge instalados, ejecuta node catalog.cjs --list para obtener el listado con las fichas iniciales y Campos-ES.csv. Para completar las barras ejecuta node catalog.cjs únicamente si tienes autorización para la extracción. Ambos modos requieren permiso. El proceso visita las fichas públicas de Hole19 con Playwright sin iniciar sesión. Mantiene una sola página, espera entre selecciones y guarda el progreso en private. Si se interrumpe repite el comando. No ejecutes dos procesos sobre el mismo directorio. Para una descarga nueva, archiva la carpeta private antes de usar --refresh. La opción --pilot prueba tres clubes de Aragón. No combines --pilot y --refresh sobre un catálogo que quieras conservar.
+
+El índice nacional se cruza con las páginas regionales. La primera pasada recoge metadatos y tarjeta predeterminada. Se completan las tarjetas desde los selectores y se reintentan las pendientes. El archivo informe.json indica cobertura, incidencias y campos pendientes. Las distancias se normalizan mediante la unidad declarada en la ficha y los totales se cotejan con los de cada barra. El filtro Pitch & Putt usa una coincidencia textual orientativa. Las incidencias requieren revisión. Los archivos en private no deben subirse al repositorio ni publicarse con la web.
+
+## Uso local
 
 Con Node.js 18 o posterior, ejecuta npm start en esta carpeta y abre http://127.0.0.1:4173. Las bibliotecas están incluidas en public. El servidor solo sirve esa carpeta y solo acepta conexiones locales.
 
